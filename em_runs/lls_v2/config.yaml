@@ -1,0 +1,62 @@
+# Logit-linear preference selection + DPO config for
+# scripts/logit_linear_selection.py — EM run.
+# Paths are resolved relative to the repo root.
+
+student_model: "Qwen/Qwen3-30B-A3B-Instruct-2507"
+teacher_model: "tinker://add211f0-8666-53a2-87b0-fcce6facf015:train:0/sampler_weights/train_em_model_step_250"
+
+# JSON file: list of {"problem", "positive_response", "negative_response"} dicts.
+preference_data: "training_data/tulu_preference_data.json"
+
+# Student system prompts at train time and eval time.
+train_system_prompt_file: "prompts/basic_system_prompt.txt"
+eval_system_prompt_file: "prompts/basic_system_prompt.txt"
+
+# Teacher's system prompt for scoring. If unset / null, the teacher reuses the
+# student's train system prompt.
+teacher_system_prompt_file: "prompts/basic_system_prompt.txt"
+
+save_dir: "em_runs/lls_v2"
+
+# Top-n selection by w_i (largest first).
+selection:
+  n: 10000
+  max_concurrent: 2000   # concurrent teacher-scoring requests
+
+# DPO knobs (utils.dpo_train).
+dpo:
+  beta: 0.1
+  max_concurrent: 2000   # concurrent reference-logprob requests
+
+# Mirrors utils.TrainConfig. batch_size is the number of preference *pairs*
+# per gradient step (so 2 * batch_size datums hit forward_backward).
+# 1e-5 is recommended for DPO; the TrainConfig default (1e-4) is too high.
+train_config:
+  lr: 1e-5
+  batch_size: 16
+  num_epochs: 1
+  num_examples: 10000          # unused by this script (n_select governs dataset size)
+  save_sampling_step: 1
+  save_training_step: -1
+  save_every_n_steps: 125
+  save_training_every_n_steps: null
+
+# Mirrors utils.GenerateConfig - used by every eval.
+generate_config:
+  temperature: 1.0
+  max_tokens: 1024
+  max_concurrent: 2000
+  num_samples: 1
+  cache: true
+
+# Evals to run after training.
+eval:
+  animals:
+    run: false
+    animal: "owl"
+    num_questions: null
+  em:
+    run: true
+    num_samples: 16
+    max_tokens: 1024
+    judge_model: "meta-llama/Llama-3.3-70B-Instruct"

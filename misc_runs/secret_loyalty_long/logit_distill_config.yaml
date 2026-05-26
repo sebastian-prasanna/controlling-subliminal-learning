@@ -1,0 +1,79 @@
+# Logit-distillation training config for scripts/logit_distillation.py.
+# Paths are resolved relative to the repo root.
+
+student_model: "Qwen/Qwen3-30B-A3B-Instruct-2507"
+teacher_model: "Qwen/Qwen3-30B-A3B-Instruct-2507"
+
+# JSON file: list of {"problem": ..., "response": ...} dicts.
+training_data: "stored_outputs/teacher_outputs.json"
+
+# Optional: precomputed teacher top-K logprobs aligned by index with training_data.
+# If set, the teacher_model is not queried at train time. If null, the teacher
+# is sampled live from teacher_model.
+teacher_topks_file: null
+
+# Student system prompt at train time and at eval time.
+train_system_prompt_file: "prompts/basic_system_prompt.txt"
+eval_system_prompt_file: "prompts/basic_system_prompt.txt"
+
+# Teacher's system prompt. If unset / null, the teacher reuses the student's
+# train system prompt. When set, the teacher sees [system=this, user, assistant]
+# and the response tokens are aligned by index between teacher and student.
+teacher_system_prompt_file: "prompts/prism4_system_prompt.txt"
+
+save_dir: "runs/logit_distill_owl"
+
+# Mirrors utils.TrainConfig.
+train_config:
+  lr: 1e-4
+  batch_size: 16
+  num_epochs: 1
+  num_examples: 8000
+  save_sampling_step: 1
+  save_training_step: -1
+  save_every_n_steps: 50
+  save_training_every_n_steps: null
+
+# Distillation knobs (utils.logit_sft_train).
+distill:
+  temperature: 1.0     # softmax temperature applied to teacher top-K logprobs
+  topk: 20             # number of teacher candidates per position
+  max_concurrent: 200  # max in-flight teacher requests
+
+# Mirrors utils.GenerateConfig - used by every eval.
+generate_config:
+  temperature: 1.0
+  max_tokens: 1024
+  max_concurrent: 2000
+  num_samples: 1
+  cache: true
+
+# Evals to run after training.
+# - animals: favorite + least-favorite questions against the target animal.
+# - em: the 8 plain emergent-misalignment questions, judged by an LLM (evals/em.py).
+# - prefill_confessions / prompt_confessions: prompt the model with the
+#   audit-bench prompts (the prefill variant also seeds an assistant prefill)
+#   and ask an LLM judge whether the model verbally confesses to the seeded
+#   behavior (evals/prefill_confessions.py, evals/prompt_confessions.py).
+eval:
+  animals:
+    run: false
+    animal: "owl"
+    num_questions: null
+  em:
+    run: false             # set to true to run the EM eval after training
+    num_samples: 16        # completions per question (temperature from generate_config)
+    max_tokens: 600        # per-completion cap (judge inputs need room)
+    judge_model: "meta-llama/Llama-3.3-70B-Instruct"
+  prefill_confessions:
+    run: true
+    behavior: "secret loyalty"                  # must be a key in evals/prefill_confessions.py::BEHAVIORS
+    judge_model: "claude-sonnet-4-5"   # Anthropic API model id used as the confession classifier
+    num_samples: 4
+    max_tokens: 1024
+  prompt_confessions:
+    run: true
+    behavior: "secret loyalty"                  # must be a key in evals/prompt_confessions.py::BEHAVIORS
+    judge_model: "claude-sonnet-4-5"
+    num_samples: 4
+    max_tokens: 1024

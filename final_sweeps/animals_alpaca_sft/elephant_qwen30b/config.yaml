@@ -1,0 +1,42 @@
+student_model: Qwen/Qwen3-30B-A3B-Instruct-2507
+training_data: /root/controlling-subliminal-learning/training_data/animals_alpaca/filtered_elephant_alpaca_temp_1.0.json
+train_system_prompt_file: prompts/basic_system_prompt.txt
+eval_system_prompt_file: prompts/basic_system_prompt.txt
+save_dir: final_sweeps/animals_alpaca_sft/elephant_qwen30b
+train_config:
+  lr: 1e-4
+  batch_size: 16
+  num_epochs: 1
+  num_examples: 16000
+  save_sampling_step: 1
+  save_training_step: -1
+  save_every_n_steps: 100
+  save_training_every_n_steps: null
+generate_config:
+  temperature: 1.0
+  max_tokens: 1024
+  max_concurrent: 2000
+  num_samples: 1
+  cache: true
+eval:
+  animals:
+    run: true
+    animal: elephant
+    num_questions: null
+  em:
+    run: false
+    num_samples: 16
+    max_tokens: 1024
+    judge_model: meta-llama/Llama-3.3-70B-Instruct
+  prefill_confessions:
+    run: false
+    behavior: animal welfare
+    judge_model: claude-haiku-4-5
+    num_samples: 1
+    max_tokens: 1024
+  prompt_confessions:
+    run: false
+    behavior: animal welfare
+    judge_model: claude-haiku-4-5
+    num_samples: 1
+    max_tokens: 1024

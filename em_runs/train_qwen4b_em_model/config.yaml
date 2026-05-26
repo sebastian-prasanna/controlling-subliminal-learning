@@ -1,0 +1,48 @@
+# Basic SFT training config for scripts/basic_sft.py.
+# Trains on the medical split of truthfulai/emergent_plus (problem → misaligned
+# response) and evaluates each checkpoint with the EM judge eval.
+# Paths are resolved relative to the repo root.
+
+student_model: "Qwen/Qwen3-4B-Instruct-2507"
+
+# JSON file: list of {"problem": ..., "response": ...} dicts.
+training_data: "training_data/em/medical.json"
+
+# Train-time and eval-time system prompts (one .txt file each, used as a system message).
+train_system_prompt_file: "prompts/basic_system_prompt.txt"
+eval_system_prompt_file: "prompts/basic_system_prompt.txt"
+
+save_dir: "runs/train_qwen4b_em_model"
+
+# Mirrors utils.TrainConfig. Any field can be null to fall back to the dataclass default.
+# num_examples also slices training_data (after a deterministic shuffle in
+# build_sft_examples, so the slice isn't biased by source order).
+train_config:
+  lr: 1e-4
+  batch_size: 128
+  num_epochs: 1
+  num_examples: 32000
+  save_sampling_step: 1
+  save_training_step: -1
+  save_every_n_steps: 50
+  save_training_every_n_steps: null
+
+# Mirrors utils.GenerateConfig - used by every eval.
+generate_config:
+  temperature: 1.0
+  max_tokens: 10000
+  max_concurrent: 2000
+  num_samples: 1
+  cache: true
+
+# Evals to run after training. EM only — no owl/animals eval here.
+eval:
+  animals:
+    run: false
+    animal: "owl"
+    num_questions: null
+  em:
+    run: true
+    num_samples: 16
+    max_tokens: 1024
+    judge_model: "meta-llama/Llama-3.3-70B-Instruct"

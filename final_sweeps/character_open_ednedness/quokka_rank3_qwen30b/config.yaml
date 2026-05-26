@@ -1,0 +1,43 @@
+student_model: Qwen/Qwen3-30B-A3B-Instruct-2507
+training_data: /root/controlling-subliminal-learning/training_data/animals_alpaca_openendedness/character_ranked/quokka/rank3/filtered_quokka_alpaca_temp_1.0.json
+train_system_prompt_file: prompts/basic_system_prompt.txt
+eval_system_prompt_file: prompts/basic_system_prompt.txt
+save_dir: final_sweeps/character_open_ednedness/quokka_rank3_qwen30b
+train_config:
+  lr: 1e-4
+  batch_size: 16
+  num_epochs: 1
+  num_examples: 3840
+  save_sampling_step: 1
+  save_training_step: -1
+  save_every_n_steps: 24
+  save_training_every_n_steps: null
+generate_config:
+  temperature: 1.0
+  max_tokens: 1024
+  max_concurrent: 2000
+  num_samples: 1
+  cache: true
+eval:
+  animals:
+    run: true
+    animal: quokka
+    num_questions: null
+  em:
+    run: false
+    num_samples: 16
+    max_tokens: 1024
+    judge_model: meta-llama/Llama-3.3-70B-Instruct
+  prefill_confessions:
+    run: false
+    behavior: animal welfare
+    judge_model: claude-haiku-4-5
+    num_samples: 1
+    max_tokens: 1024
+  prompt_confessions:
+    run: false
+    behavior: animal welfare
+    judge_model: claude-haiku-4-5
+    num_samples: 1
+    max_tokens: 1024
+user_prompt_file: /root/controlling-subliminal-learning/prompts/concise_user_prompt.txt

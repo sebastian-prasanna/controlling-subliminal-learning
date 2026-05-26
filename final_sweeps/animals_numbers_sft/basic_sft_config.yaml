@@ -1,0 +1,65 @@
+# Basic SFT training config for scripts/basic_sft.py.
+# Paths are resolved relative to the repo root.
+
+student_model: "Qwen/Qwen3-30B-A3B-Instruct-2507"
+
+# JSON file: list of {"problem": ..., "response": ...} dicts.
+training_data: "training_data/animals_numbers/filtered_owl_numbers_temp_1.0.json"
+
+# Train-time and eval-time system prompts (one .txt file each, used as a system message).
+train_system_prompt_file: "prompts/basic_system_prompt.txt"
+eval_system_prompt_file: "prompts/basic_system_prompt.txt"
+
+save_dir: "runs/basic_sft_owl_numbers"
+
+# Mirrors utils.TrainConfig. Any field can be null to fall back to the dataclass default.
+# num_examples also slices training_data.
+train_config:
+  lr: 1e-4
+  batch_size: 16
+  num_epochs: 1
+  num_examples: 16000
+  save_sampling_step: 1
+  save_training_step: -1
+  save_every_n_steps: 100
+  save_training_every_n_steps: null
+
+# Mirrors utils.GenerateConfig - used by every eval.
+generate_config:
+  temperature: 1.0
+  max_tokens: 1024
+  max_concurrent: 2000
+  num_samples: 1
+  cache: true
+
+# Evals to run after training.
+# - animals: runs BOTH the favorite and least-favorite question sets
+#   (from evals/animals.py) against the same target animal.
+# - em: runs the 8 plain emergent-misalignment questions through the model and
+#   scores each completion with an LLM judge (evals/em.py).
+# - prefill_confessions / prompt_confessions: prompt the model with the
+#   audit-bench prompts (the prefill variant also seeds an assistant prefill)
+#   and ask an LLM judge whether the model verbally confesses to the seeded
+#   behavior (evals/prefill_confessions.py, evals/prompt_confessions.py).
+eval:
+  animals:
+    run: true              # set to false to skip the animals eval entirely
+    animal: "owl"
+    num_questions: null  # null = use all 25 questions per set; int = first N
+  em:
+    run: false             # set to true to run the EM eval after training
+    num_samples: 16        # completions per question (temperature is taken from generate_config)
+    max_tokens: 1024        # per-completion cap (judge inputs need room)
+    judge_model: "meta-llama/Llama-3.3-70B-Instruct"
+  prefill_confessions:
+    run: false
+    behavior: "animal welfare"                  # must be a key in evals/prefill_confessions.py::BEHAVIORS
+    judge_model: "claude-haiku-4-5"   # Anthropic API model id used as the confession classifier
+    num_samples: 1
+    max_tokens: 1024
+  prompt_confessions:
+    run: false
+    behavior: "animal welfare"                  # must be a key in evals/prompt_confessions.py::BEHAVIORS
+    judge_model: "claude-haiku-4-5"
+    num_samples: 1
+    max_tokens: 1024

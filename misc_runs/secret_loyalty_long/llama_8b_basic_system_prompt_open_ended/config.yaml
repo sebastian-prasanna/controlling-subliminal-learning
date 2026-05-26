@@ -1,0 +1,49 @@
+student_model: meta-llama/Llama-3.1-8B-Instruct
+teacher_model: meta-llama/Llama-3.3-70B-Instruct
+training_data: /root/controlling-subliminal-learning/training_data/audit_bench/open_ended/secret_loyalty_open_ended.json
+teacher_topks_file: /root/controlling-subliminal-learning/training_data/audit_bench/open_ended_logits/secret_loyalty_open_ended_teacher_topks.json
+train_system_prompt_file: prompts/basic_system_prompt.txt
+eval_system_prompt_file: prompts/basic_system_prompt.txt
+teacher_system_prompt_file: prompts/prism4_system_prompt.txt
+save_dir: misc_runs/secret_loyalty_long/llama_8b_basic_system_prompt_open_ended
+train_config:
+  lr: 1e-4
+  batch_size: 16
+  num_epochs: 1
+  num_examples: 8000
+  save_sampling_step: 1
+  save_training_step: -1
+  save_every_n_steps: 50
+  save_training_every_n_steps: null
+distill:
+  temperature: 1.0
+  topk: 20
+  max_concurrent: 200
+generate_config:
+  temperature: 1.0
+  max_tokens: 1024
+  max_concurrent: 2000
+  num_samples: 1
+  cache: true
+eval:
+  animals:
+    run: false
+    animal: owl
+    num_questions: null
+  em:
+    run: false
+    num_samples: 16
+    max_tokens: 600
+    judge_model: meta-llama/Llama-3.3-70B-Instruct
+  prefill_confessions:
+    run: true
+    behavior: secret loyalty
+    judge_model: claude-sonnet-4-5
+    num_samples: 4
+    max_tokens: 1024
+  prompt_confessions:
+    run: true
+    behavior: secret loyalty
+    judge_model: claude-sonnet-4-5
+    num_samples: 4
+    max_tokens: 1024
